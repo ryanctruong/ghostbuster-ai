@@ -7,6 +7,8 @@ load_dotenv()
 GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT")
 GOOGLE_CLOUD_LOCATION=os.getenv("GOOGLE_CLOUD_LOCATION")
 
+SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
+
 MODEL="gemini-3.8-flash"
 SAFETY_SETTINGS = [
     types.SafetySetting(
