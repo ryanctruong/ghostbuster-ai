@@ -24,6 +24,26 @@ def fetch_message(service, msg_id):
         userId="me", id=msg_id, format="raw"
     ).execute()
 
+def _is_hidden_element(tag):
+    if tag.has_attr("hidden"):
+        return True
+
+    styles = {}
+    for declaration in tag.get("style", "").split(";"):
+        property_name, separator, value = declaration.partition(":")
+        if separator:
+            styles[property_name.strip().lower()] = (
+                value.split("!", 1)[0].strip().lower()
+            )
+
+    if styles.get("display") == "none": return True
+    if styles.get("visibility") in {"hidden", "collapse"}: return True
+
+    try:
+        return float(styles.get("opacity", "1")) == 0
+    except ValueError:
+        return False
+
 def get_message_body(email_obj):
     body_part = email_obj.get_body(preferencelist=("html", "plain"))
 
@@ -31,9 +51,13 @@ def get_message_body(email_obj):
         content = body_part.get_content()
         if body_part.get_content_type() == "text/html":
             soup = BeautifulSoup(content, "html.parser")
-            for tag in soup(["style", "script", "head"]):
+            for tag in soup(["style", "script", "head", "template", "noscript"]):
                 tag.decompose()
-            full_body = soup.get_text(separator="\n", strip=True)
+            for tag in soup.find_all(_is_hidden_element):
+                if tag.parent is not None:
+                    tag.decompose()
+            text = soup.get_text(separator="\n", strip=True)
+            full_body = "\n".join(line.strip() for line in text.splitlines() if line.strip())
         else:
             full_body = content
     else:
