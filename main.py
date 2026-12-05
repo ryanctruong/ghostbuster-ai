@@ -1,19 +1,22 @@
 import json
+
 import integrations.gmail as gmail
+import services.classifier as classifier
 
-service = gmail.create_gmail_client()
-results = gmail.list_unread_messages(service, max_results=10)
+MODEL_CLIENT = classifier.init_client()
+SERVICE = gmail.create_gmail_client()
+RESULTS = gmail.list_unread_messages(SERVICE, max_results=10)
 
-unread_emails = []
-
-for msg in results.get("messages", []):
-    msg_data = gmail.fetch_message(service, msg["id"])
+for msg in RESULTS.get("messages", []):
+    msg_data = gmail.fetch_message(SERVICE, msg["id"])
     email_obj = gmail.parse_message(msg_data)
-    current_email = {
+
+    email_metadata = {
         "sender": str(email_obj.get("From", "Unknown Sender")),
         "subject": str(email_obj.get("Subject", "No Subject")),
         "body": gmail.get_message_body(email_obj),
     }
-    unread_emails.append(current_email)
 
-print(json.dumps(unread_emails, indent=2, ensure_ascii=False))
+    classification = classifier.classify_email(MODEL_CLIENT, email_metadata)
+
+print(json.dumps(email_metadata, indent=2, ensure_ascii=False))
