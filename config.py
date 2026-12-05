@@ -1,5 +1,6 @@
 import os
 from dotenv import load_dotenv
+from google.genai import types
 
 load_dotenv()
 
@@ -7,3 +8,15 @@ GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT")
 GOOGLE_CLOUD_LOCATION=os.getenv("GOOGLE_CLOUD_LOCATION")
 
 MODEL="gemini-3.8-flash"
+SAFETY_SETTINGS = [
+    types.SafetySetting(
+        category=category,
+        threshold=types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+    )
+    for category in (
+        types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+        types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+        types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+    )
+]
