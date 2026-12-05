@@ -1,7 +1,6 @@
 import json
 from typing import Literal
 
-from google.genai import types
 from pydantic import BaseModel, ConfigDict
 
 import config
