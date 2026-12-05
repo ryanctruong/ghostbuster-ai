@@ -1,9 +1,10 @@
 import json
 
 import integrations.gmail as gmail
+import integrations.gemini as gemini
 import services.classifier as classifier
 
-MODEL_CLIENT = classifier.init_client()
+MODEL_CLIENT = gemini.init_client()
 SERVICE = gmail.create_gmail_client()
 RESULTS = gmail.list_unread_messages(SERVICE, max_results=10)
 
@@ -18,5 +19,4 @@ for msg in RESULTS.get("messages", []):
     }
 
     classification = classifier.classify_email(MODEL_CLIENT, email_metadata)
-
-print(json.dumps(email_metadata, indent=2, ensure_ascii=False))
+    print(json.dumps(classification.model_dump(), indent=2, ensure_ascii=False))
