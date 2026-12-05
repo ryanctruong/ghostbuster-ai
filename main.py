@@ -1,13 +1,19 @@
-from integrations.gmail import create_gmail_client, get_unread_messages
+import json
+import integrations.gmail as gmail
 
-service = create_gmail_client()
-results = get_unread_messages(service, max_results=10)
+service = gmail.create_gmail_client()
+results = gmail.list_unread_messages(service, max_results=10)
+
+unread_email = []
 
 for msg in results.get("messages", []):
-    msg_data = service.users().messages().get(
-        userId="me", id=msg["id"], format="full"
-    ).execute()
-    
-    headers = msg_data["payload"]["headers"]
-    subject = next((h["value"] for h in headers if h["name"] == "Subject"), "No Subject")
-    print(f"ID: {msg['id']} | Subject: {subject}")
+    msg_data = gmail.fetch_message(service, msg["id"])
+    email_obj = gmail.parse_message(msg_data)
+    current_email = {
+        "sender": str(email_obj.get("From", "Unknown Sender")),
+        "subject": str(email_obj.get("Subject", "No Subject")),
+        "body": gmail.get_message_body(email_obj),
+    }
+    unread_email.append(current_email)
+
+print(json.dumps(unread_email, indent=2, ensure_ascii=False))
