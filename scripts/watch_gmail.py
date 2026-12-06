@@ -9,7 +9,7 @@ def watch_mailbox():
     response = GMAIL_SERVICE.users().watch(
         userId="me",
         body={
-            "topicName": f"projects/{config.GCP_PROJECT_ID}/topics/ghostbuster-gmail",
+            "topicName": f"projects/{config.GOOGLE_CLOUD_PROJECT}/topics/ghostbuster-gmail",
             "labelIds": ["INBOX"],
             "labelFilterBehavior": "INCLUDE",
         },
