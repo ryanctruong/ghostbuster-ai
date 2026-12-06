@@ -7,6 +7,9 @@ load_dotenv()
 GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT")
 GOOGLE_CLOUD_LOCATION=os.getenv("GOOGLE_CLOUD_LOCATION")
 
+GOOGLE_TOPIC="ghostbuster-gmail"
+GOOGLE_SUBSCRIPTION="ghostbuster-gmail-test"
+
 SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
 
 MODEL="gemini-3.8-flash"
