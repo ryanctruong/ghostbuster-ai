@@ -11,7 +11,6 @@ SYSTEM_INSTRUCTION = prompt_loader.load_prompt("classifier.md")
 class ClassificationResult(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    company_name: str
     classification: Literal["Rejected", "Interview", "Recruiter Screen", "Offer", "N/A"]
 
 def _validate_response(response) -> ClassificationResult:
