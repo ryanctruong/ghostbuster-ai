@@ -16,6 +16,10 @@ def process_email(message_id):
         print(f"Email {message_id} already completed; skipping.")
         return record
 
+    if record["sheet_updated_at"] is not None:
+        gmail.mark_as_read(GMAIL_SERVICE, message_id)
+        return processing.mark_completed(email_address, message_id)
+
     msg_data = gmail.fetch_message(GMAIL_SERVICE, message_id)
     email_obj = gmail.parse_message(msg_data)
 
@@ -54,4 +58,6 @@ def process_email(message_id):
         return processing.mark_completed(email_address, message_id)
 
     sheet.update_dropdown(SHEET_SERVICE, match["row_number"], classification)
-    return processing.mark_completed(email_address, message_id, sheet_updated=True)
+    processing.mark_sheet_updated(email_address, message_id)
+    gmail.mark_as_read(GMAIL_SERVICE, message_id)
+    return processing.mark_completed(email_address, message_id)
