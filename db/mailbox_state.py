@@ -1,6 +1,37 @@
 from datetime import datetime, timezone
+from contextlib import contextmanager
+
+from psycopg.errors import LockNotAvailable
 
 import db.connection as db
+
+class MailboxBusyError(RuntimeError):
+    """Another transaction is already processing this mailbox."""
+
+@contextmanager
+def lock_mailbox(email_address):
+    with db.connect() as connection:
+        try:
+            state = connection.execute(
+                """SELECT * FROM ghostbuster.mailbox_state
+                   WHERE email_address = %s FOR NO KEY UPDATE NOWAIT""",
+                (email_address,),
+            ).fetchone()
+        except LockNotAvailable:
+            raise MailboxBusyError("Mailbox is already being processed; retry later.") from None
+        yield connection, state
+
+def advance_history(connection, email_address, history_id):
+    state = connection.execute(
+        """UPDATE ghostbuster.mailbox_state
+           SET last_history_id = %s, updated_at = now()
+           WHERE email_address = %s AND last_history_id <= %s
+           RETURNING *""",
+        (int(history_id), email_address, int(history_id)),
+    ).fetchone()
+    if state is None:
+        raise ValueError("Mailbox is missing or the history bookmark would move backwards.")
+    return state
 
 def get_mailbox_state(email_address):
     with db.connect() as connection:
