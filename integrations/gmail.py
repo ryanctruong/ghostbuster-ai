@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 import google.auth
 from googleapiclient.discovery import build
 
-def create_gmail_client():
+def init_service():
     creds, _ = google.auth.default(
         scopes=["https://www.googleapis.com/auth/gmail.readonly"]
     )

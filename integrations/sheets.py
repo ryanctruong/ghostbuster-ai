@@ -3,7 +3,7 @@ from googleapiclient.discovery import build
 
 import config
 
-def create_spreadsheet_client():
+def init_service():
     creds, _ = google.auth.default(
         scopes=["https://www.googleapis.com/auth/spreadsheets"]
     )
