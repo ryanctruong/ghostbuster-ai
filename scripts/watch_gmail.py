@@ -1,18 +1,22 @@
-import google.auth
-from googleapiclient.discovery import build
+import integrations.gmail as gmail
+import db.mailbox_state as mailbox_state
 
-credentials, _ = google.auth.default(
-    scopes=["https://www.googleapis.com/auth/gmail.readonly"]
-)
-gmail = build("gmail", "v1", credentials=credentials)
+import config
 
-response = gmail.users().watch(
-    userId="me",
-    body={
-        "topicName": "projects/rt-pweb-prod/topics/ghostbuster-gmail",
-        "labelIds": ["INBOX"],
-        "labelFilterBehavior": "INCLUDE",
-    },
-).execute()
+def watch_mailbox():
+    GMAIL_SERVICE = gmail.init_service()
+    profile = GMAIL_SERVICE.users().getProfile(userId="me").execute()
+    response = GMAIL_SERVICE.users().watch(
+        userId="me",
+        body={
+            "topicName": f"projects/{config.GCP_PROJECT_ID}/topics/ghostbuster-gmail",
+            "labelIds": ["INBOX"],
+            "labelFilterBehavior": "INCLUDE",
+        },
+    ).execute()
 
-print(response)
+    return mailbox_state.save_watch( profile["emailAddress"], response["historyId"], response["expiration"] )
+
+if __name__ == "__main__":
+    state = watch_mailbox()
+    print(f"History bookmark: {state['last_history_id']}, Expiration: {state['watch_expires_at'].isoformat()}")
