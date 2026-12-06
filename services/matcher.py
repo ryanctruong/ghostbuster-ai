@@ -13,7 +13,7 @@ class CompanyMatchResult(BaseModel):
 
     company_name: str = Field(min_length=1)
     match_status: Literal["matched", "no_match", "ambiguous"]
-    row_number: int | None = Field(gt=0)
+    row_number: int | None = Field(ge=1)
 
     @model_validator(mode="after")
     def validate_match(self, info: ValidationInfo):
