@@ -4,12 +4,19 @@ from email.parser import BytesParser
 
 from bs4 import BeautifulSoup
 import google.auth
+from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
+import config
+
 def init_service():
-    creds, _ = google.auth.default(
-        scopes=["https://www.googleapis.com/auth/gmail.readonly"]
-    )
+    scopes = ["https://www.googleapis.com/auth/gmail.readonly"]
+    if config.GMAIL_CREDENTIALS_FILE:
+        creds = Credentials.from_authorized_user_file(
+            config.GMAIL_CREDENTIALS_FILE, scopes=scopes
+        )
+    else:
+        creds, _ = google.auth.default(scopes=scopes)
     return build("gmail", "v1", credentials=creds)
 
 def list_unread_messages(service, max_results=10):
