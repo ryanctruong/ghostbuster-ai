@@ -11,6 +11,7 @@ GOOGLE_TOPIC="ghostbuster-gmail"
 GOOGLE_SUBSCRIPTION="ghostbuster-gmail-test"
 
 SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
+GMAIL_CREDENTIALS_FILE = os.getenv("GMAIL_CREDENTIALS_FILE")
 
 MODEL="gemini-3.8-flash"
 SAFETY_SETTINGS = [
