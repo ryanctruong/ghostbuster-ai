@@ -73,6 +73,16 @@ def save_classification(email_address, message_id, result):
                 raise ValueError("Save the company match before the classification.")
         return record
 
+def mark_sheet_updated(email_address, message_id):
+    with db.connect() as connection:
+        return _require_record(connection.execute(
+            """UPDATE ghostbuster.email_processing
+               SET sheet_updated_at = COALESCE(sheet_updated_at, now()), updated_at = now()
+               WHERE email_address = %s AND message_id = %s
+               RETURNING *""",
+            (email_address, message_id),
+        ).fetchone())
+
 def mark_completed(email_address, message_id, sheet_updated=False):
     with db.connect() as connection:
         record = connection.execute(

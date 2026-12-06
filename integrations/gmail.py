@@ -10,7 +10,7 @@ from googleapiclient.discovery import build
 import config
 
 def init_service():
-    scopes = ["https://www.googleapis.com/auth/gmail.readonly"]
+    scopes = ["https://www.googleapis.com/auth/gmail.modify"]
     if config.GMAIL_CREDENTIALS_FILE:
         creds = Credentials.from_authorized_user_file(
             config.GMAIL_CREDENTIALS_FILE, scopes=scopes
@@ -29,6 +29,11 @@ def list_unread_messages(service, max_results=10):
 def fetch_message(service, msg_id):
     return service.users().messages().get(
         userId="me", id=msg_id, format="raw"
+    ).execute()
+
+def mark_as_read(service, msg_id):
+    return service.users().messages().modify(
+        userId="me", id=msg_id, body={"removeLabelIds": ["UNREAD"]}
     ).execute()
 
 def _is_hidden_element(tag):
