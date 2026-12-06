@@ -17,15 +17,10 @@ def get_sheet_values(service):
     ).execute()
     return result.get("values", [])
 
-def update_dropdown(service, rows, search_value, dropdown_value):
-    for row_number, row in enumerate(rows[1:], start=2):
-        if row and row[0] == search_value:
-            service.spreadsheets().values().update(
-                spreadsheetId=config.SPREADSHEET_ID,
-                range=f"Sheet1!D{row_number}",
-                valueInputOption="RAW",
-                body={"values": [[dropdown_value]]},
-            ).execute()
-            return row_number
-
-    return None 
+def update_dropdown(service, row_num, dropdown_value):
+    service.spreadsheets().values().update(
+        spreadsheetId=config.SPREADSHEET_ID,
+        range=f"Sheet1!D{row_num}",
+        valueInputOption="RAW",
+        body={"values": [[dropdown_value]]},
+    ).execute()
