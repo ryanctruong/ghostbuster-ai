@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+venv
+.venv
+**/__pycache__
+*.pyc
+tests
+.aws
+.codex
+.agents
+*credentials*.json
+oauth-client*.json
