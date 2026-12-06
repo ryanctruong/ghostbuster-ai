@@ -7,6 +7,7 @@ from flask_cors import CORS
 
 import integrations.gmail as gmail
 import services.mailbox_processor as mp
+import services.gmail_watch as watch
 from db.mailbox_state import MailboxBusyError
 
 app = Flask(__name__)
@@ -15,6 +16,23 @@ CORS(app)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+@app.post("/api/renew-watch")
+def renew_watch():
+    try:
+        state = watch.watch_mailbox()
+    except Exception as error:
+        app.logger.error(
+            "Watch renewal failed: type=%s http_status=%s sqlstate=%s",
+            type(error).__name__,
+            getattr(getattr(error, "resp", None), "status", None),
+            getattr(error, "sqlstate", None),
+        )
+        return {"error": "Watch renewal failed; retry later."}, 500
+    return {
+        "status": "renewed",
+        "watch_expires_at": state["watch_expires_at"].isoformat(),
+    }, 200
 
 @app.post("/api/process-mail")
 def process_mail():
