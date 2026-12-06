@@ -1,0 +1,64 @@
+name: Deploy Ghostbuster to Cloud Run
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ghostbuster-deploy
+
+env:
+  PROJECT_ID: rt-pweb-prod
+  REGION: us-central1
+  SERVICE: ghostbuster
+  REGISTRY: us-central1-docker.pkg.dev
+  IMAGE: us-central1-docker.pkg.dev/rt-pweb-prod/ghostbuster-images/ghostbuster:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  deploy:
+    if: github.event.pull_request.merged == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    env:
+      VERTEX_LOCATION: ${{ vars.GOOGLE_CLOUD_LOCATION }}
+      SPREADSHEET_ID: ${{ vars.SPREADSHEET_ID }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build image
+        run: docker build --platform linux/amd64 --tag "$IMAGE" .
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ghostbuster-deployer@rt-pweb-prod.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Push image
+        run: |
+          gcloud auth configure-docker "$REGISTRY" --quiet
+          docker push "$IMAGE"
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --image="$IMAGE" \
+            --service-account="ghostbuster-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+            --port=8080 \
+            --concurrency=1 \
+            --max-instances=1 \
+            --memory=1Gi \
+            --timeout=600 \
+            --set-env-vars="GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$VERTEX_LOCATION,SPREADSHEET_ID=$SPREADSHEET_ID,GMAIL_CREDENTIALS_FILE=/secrets/gmail/credentials.json" \
+            --set-secrets="DATABASE_URL=neon-database-url:latest,/secrets/gmail/credentials.json=ghostbuster-google-user-credentials:1" \
+            --quiet
