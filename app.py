@@ -1,6 +1,7 @@
 import json
 import base64
 import binascii
+import traceback
 from flask import Flask, request
 from flask_cors import CORS
 
@@ -33,6 +34,16 @@ def process_mail():
     except MailboxBusyError:
         return {"error": "Mailbox busy; retry later."}, 503
     except Exception as e:
+        frames = " -> ".join(
+            f"{frame.name}:{frame.lineno}" for frame in traceback.extract_tb(e.__traceback__)
+        )
+        app.logger.error(
+            "Processing failed: type=%s http_status=%s sqlstate=%s frames=%s",
+            type(e).__name__,
+            getattr(getattr(e, "resp", None), "status", None),
+            getattr(e, "sqlstate", None),
+            frames,
+        )
         return {"error": "Processing failed; retry later."}, 500
 
     return {"status": "processed"}, 200
