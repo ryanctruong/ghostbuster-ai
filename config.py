@@ -22,3 +22,5 @@ SAFETY_SETTINGS = [
         types.HarmCategory.HARM_CATEGORY_HARASSMENT,
     )
 ]
+
+DATABASE_URL = os.getenv("DATABASE_URL")
