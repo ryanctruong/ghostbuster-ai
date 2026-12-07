@@ -2,6 +2,8 @@
 
 Ghostbuster AI monitors Gmail for job application updates, matches emails to companies in a Google Sheets tracker, and uses Gemini to classify their application status. Relevant emails update the tracker and are marked as read after a successful spreadsheet update. Neon Postgres stores processing progress and model results so interrupted work can resume without repeating completed steps.
 
+Gmail notifications flow through GCP Pub/Sub to a Cloud Run service that processes new emails automatically.
+
 ## Tech Stack
 
 - **Python** — application and processing logic.
