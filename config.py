@@ -2,6 +2,8 @@ import os
 from dotenv import load_dotenv
 from google.genai import types
 
+from services.email_blocklist import parse_blocklist
+
 load_dotenv()
 
 GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT")
@@ -13,6 +15,7 @@ GOOGLE_SUBSCRIPTION="ghostbuster-gmail-test"
 SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
 GMAIL_CREDENTIALS_FILE = os.getenv("GMAIL_CREDENTIALS_FILE")
 GMAIL_ACCOUNT_EMAIL = os.getenv("GMAIL_ACCOUNT_EMAIL")
+EMAIL_BLOCKLIST = parse_blocklist(os.getenv("EMAIL_BLOCKLIST"))
 
 MODEL="gemini-3.8-flash"
 SAFETY_SETTINGS = [

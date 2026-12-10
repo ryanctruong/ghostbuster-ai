@@ -36,7 +36,7 @@ The root `app.py` exposes the HTTP endpoints, `config.py` holds application conf
 
 ## Application Workflow
 
-Gmail notifications signal mailbox changes; the application discovers message IDs from the last saved history bookmark. Completed emails are skipped, and saved model results are reused on retries. The bookmark advances only after the entire discovered batch succeeds.
+Gmail notifications signal mailbox changes; the application discovers message IDs from the last saved history bookmark. Emails from blocked sender addresses bypass company matching and classification, avoiding both Gemini calls. Their sender address is saved in the database's `skip` field, and processing is marked completed. Completed emails are skipped, and saved model results are reused on retries. The bookmark advances only after the entire discovered batch succeeds.
 
 ```mermaid
 flowchart TD
@@ -48,8 +48,14 @@ flowchart TD
     Discover --> Batch[Process each discovered email]
     Batch --> Done{Already completed?}
     Done -->|Yes| Next[Continue to next email]
-    Done -->|No| Fetch[Fetch email content]
-    Fetch --> Match[Match company using Gemini or saved result]
+    Done -->|No| Checkpoint{Spreadsheet already updated?}
+    Checkpoint -->|Yes| Read
+    Checkpoint -->|No| Fetch[Fetch email and parse sender]
+    Fetch --> Blocked{Sender in EMAIL_BLOCKLIST?}
+    Blocked -->|Yes| Skip[Save sender in skip and mark completed in Neon]
+    Skip --> Next
+    Blocked -->|No| Body[Extract email body]
+    Body --> Match[Match company using Gemini or saved result]
     Sheets[Google Sheets company list] -.-> Match
     Match --> Matched{Company matched?}
     Matched -->|No| Complete[Save completion in Neon]
@@ -71,4 +77,4 @@ flowchart TD
     Watch -.->|Registration notification| Topic
 ```
 
-Emails without a company match or a relevant status remain unread. Processing results and the spreadsheet update checkpoint allow retries to resume unfinished steps.
+Blocked emails keep their existing read/unread state. Emails without a company match or a relevant status remain unread. Processing results and the spreadsheet update checkpoint allow retries to resume unfinished steps.

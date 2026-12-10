@@ -83,6 +83,17 @@ def mark_sheet_updated(email_address, message_id):
             (email_address, message_id),
         ).fetchone())
 
+def mark_skipped(email_address, message_id, sender_address):
+    with db.connect() as connection:
+        return _require_record(connection.execute(
+            """UPDATE ghostbuster.email_processing
+               SET skip = %s, status = 'completed',
+                   completed_at = COALESCE(completed_at, now()), updated_at = now()
+               WHERE email_address = %s AND message_id = %s
+               RETURNING *""",
+            (sender_address, email_address, message_id),
+        ).fetchone())
+
 def mark_completed(email_address, message_id, sheet_updated=False):
     with db.connect() as connection:
         record = connection.execute(
