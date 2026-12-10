@@ -1,3 +1,5 @@
+from email.utils import parseaddr
+
 import db.email_processing as processing
 import integrations.gmail as gmail
 import integrations.gemini as gemini
@@ -30,7 +32,9 @@ def process_email(message_id):
         sender, config.EMAIL_BLOCKLIST
     ):
         print(f"Email {message_id} is from a blocked sender; skipping.")
-        return processing.mark_completed(email_address, message_id)
+        return processing.mark_skipped(
+            email_address, message_id, parseaddr(sender)[1].casefold()
+        )
 
     email_metadata = {
         "sender": sender,
