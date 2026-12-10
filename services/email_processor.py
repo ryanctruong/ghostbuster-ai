@@ -3,7 +3,9 @@ import integrations.gmail as gmail
 import integrations.gemini as gemini
 import integrations.sheets as sheet
 import services.classifier as classifier
+import services.email_blocklist as email_blocklist
 import services.matcher as matcher
+import config
 
 MODEL_CLIENT = gemini.init_client()
 SHEET_SERVICE = sheet.init_service()
@@ -23,8 +25,15 @@ def process_email(message_id):
     msg_data = gmail.fetch_message(GMAIL_SERVICE, message_id)
     email_obj = gmail.parse_message(msg_data)
 
+    sender = str(email_obj.get("From", "Unknown Sender"))
+    if email_blocklist.is_blocked_sender(
+        sender, config.EMAIL_BLOCKLIST
+    ):
+        print(f"Email {message_id} is from a blocked sender; skipping.")
+        return processing.mark_completed(email_address, message_id)
+
     email_metadata = {
-        "sender": str(email_obj.get("From", "Unknown Sender")),
+        "sender": sender,
         "subject": str(email_obj.get("Subject", "No Subject")),
         "body": gmail.get_message_body(email_obj),
     }
