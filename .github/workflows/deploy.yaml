@@ -27,6 +27,7 @@ jobs:
     env:
       VERTEX_LOCATION: ${{ vars.GOOGLE_CLOUD_LOCATION }}
       SPREADSHEET_ID: ${{ vars.SPREADSHEET_ID }}
+      EMAIL_BLOCKLIST: ${{ vars.EMAIL_BLOCKLIST }}
     steps:
       - uses: actions/checkout@v6
 
@@ -59,6 +60,6 @@ jobs:
             --max-instances=1 \
             --memory=1Gi \
             --timeout=600 \
-            --set-env-vars="GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$VERTEX_LOCATION,SPREADSHEET_ID=$SPREADSHEET_ID,GMAIL_CREDENTIALS_FILE=/secrets/gmail/credentials.json" \
+            --set-env-vars="^|^GOOGLE_CLOUD_PROJECT=$PROJECT_ID|GOOGLE_CLOUD_LOCATION=$VERTEX_LOCATION|SPREADSHEET_ID=$SPREADSHEET_ID|GMAIL_CREDENTIALS_FILE=/secrets/gmail/credentials.json|EMAIL_BLOCKLIST=$EMAIL_BLOCKLIST" \
             --set-secrets="DATABASE_URL=neon-database-url:latest,/secrets/gmail/credentials.json=ghostbuster-google-user-credentials:3" \
             --quiet
