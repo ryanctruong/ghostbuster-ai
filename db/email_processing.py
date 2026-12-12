@@ -24,7 +24,7 @@ def get_or_create(email_address, message_id):
             (email_address, message_id),
         ).fetchone())
 
-def save_match(email_address, message_id, result):
+def save_match(email_address, message_id, result, metadata):
     """Saves the company match result"""
     if not isinstance(result, dict):
         raise TypeError("result must be a dictionary; use model_dump(mode='json').")
@@ -32,12 +32,14 @@ def save_match(email_address, message_id, result):
         record = connection.execute(
             """
             UPDATE ghostbuster.email_processing
-            SET match_result = %s, updated_at = now()
+            SET match_result = %s,
+                metadata = COALESCE(metadata, '{}'::jsonb) || %s,
+                updated_at = now()
             WHERE email_address = %s AND message_id = %s
                 AND status = 'pending' AND match_result IS NULL
             RETURNING *
             """,
-            (Jsonb(result), email_address, message_id),
+            (Jsonb(result), Jsonb(metadata), email_address, message_id),
         ).fetchone()
         if record is None:
             record = connection.execute(
@@ -47,7 +49,7 @@ def save_match(email_address, message_id, result):
             ).fetchone()
         return _require_record(record)
 
-def save_classification(email_address, message_id, result):
+def save_classification(email_address, message_id, result, metadata):
     """Saves classification and marks it classified"""
     if not isinstance(result, dict):
         raise TypeError("result must be a dictionary; use model_dump(mode='json').")
@@ -55,13 +57,15 @@ def save_classification(email_address, message_id, result):
         record = connection.execute(
             """
             UPDATE ghostbuster.email_processing
-            SET classification_result = %s, status = 'classified', updated_at = now()
+            SET classification_result = %s,
+                metadata = COALESCE(metadata, '{}'::jsonb) || %s,
+                status = 'classified', updated_at = now()
             WHERE email_address = %s AND message_id = %s
                 AND status = 'pending' AND match_result IS NOT NULL
                 AND classification_result IS NULL
             RETURNING *
             """,
-            (Jsonb(result), email_address, message_id),
+            (Jsonb(result), Jsonb(metadata), email_address, message_id),
         ).fetchone()
         if record is None:
             record = _require_record(connection.execute(

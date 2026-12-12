@@ -1,6 +1,6 @@
 # Ghostbuster AI: Automated Job Application Tracking
 
-Ghostbuster AI monitors Gmail for job application updates, matches emails to companies in a Google Sheets tracker, and uses Gemini to classify their application status. Relevant emails update the tracker and are marked as read after a successful spreadsheet update. Neon Postgres stores processing progress and model results so interrupted work can resume without repeating completed steps.
+Ghostbuster AI monitors Gmail for job application updates, matches emails to companies in a Google Sheets tracker, and uses Gemini to classify their application status. Relevant emails update the tracker and are marked as read after a successful spreadsheet update. Neon Postgres stores processing progress, model results, and prediction metadata—including email inputs, company candidates, model IDs, and prompt hashes—so decisions can be reviewed and interrupted work can resume without repeating completed steps.
 
 Gmail notifications flow through GCP Pub/Sub to a Cloud Run service that processes new emails automatically.
 
@@ -30,7 +30,7 @@ Gmail notifications flow through GCP Pub/Sub to a Cloud Run service that process
 - **`resources/prompts/`** — system prompts for company matching and application status classification.
 - **`scripts/`** — local tools for listening to notifications, registering watches, and resuming delivery while skipping pending emails.
 - **`services/`** — company matching, classification, email processing, mailbox coordination, and Gmail watch renewal logic.
-- **`utils/`** — shared utilities such as loading prompt files.
+- **`utils/`** — shared utilities such as loading prompt files and building prediction metadata.
 
 The root `app.py` exposes the HTTP endpoints, `config.py` holds application configuration, and `Dockerfile` defines the Cloud Run container.
 
