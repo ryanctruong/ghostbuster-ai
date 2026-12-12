@@ -7,6 +7,7 @@ import integrations.sheets as sheet
 import services.classifier as classifier
 import services.email_blocklist as email_blocklist
 import services.matcher as matcher
+import utils.prediction_metadata as prediction_metadata
 import config
 
 MODEL_CLIENT = gemini.init_client()
@@ -42,6 +43,8 @@ def process_email(message_id):
         "body": gmail.get_message_body(email_obj),
     }
 
+    email_metadata = (record.get("metadata") or {}).get("email", email_metadata)
+
     if record["match_result"] is None:
         rows = sheet.get_sheet_values(SHEET_SERVICE)
         companies = [
@@ -52,7 +55,17 @@ def process_email(message_id):
             )
         ]
         match = matcher.match_company(MODEL_CLIENT, email_metadata, companies)
-        record = processing.save_match(email_address, message_id, match.model_dump(mode="json"))
+        metadata = prediction_metadata.build_metadata(
+            email_metadata,
+            stage="matching",
+            model=config.MODEL,
+            prompt=matcher.SYSTEM_INSTRUCTION,
+            spreadsheet_id=config.SPREADSHEET_ID,
+            candidates=companies,
+        )
+        record = processing.save_match(
+            email_address, message_id, match.model_dump(mode="json"), metadata
+        )
 
     match = record["match_result"]
 
@@ -61,8 +74,17 @@ def process_email(message_id):
         return processing.mark_completed(email_address, message_id)
 
     if record["classification_result"] is None:
+        email_metadata = (record.get("metadata") or {}).get("email", email_metadata)
         classification = classifier.classify_email(MODEL_CLIENT, email_metadata)
-        record = processing.save_classification(email_address, message_id, classification.model_dump(mode="json"))
+        metadata = prediction_metadata.build_metadata(
+            email_metadata,
+            stage="classification",
+            model=config.MODEL,
+            prompt=classifier.SYSTEM_INSTRUCTION,
+        )
+        record = processing.save_classification(
+            email_address, message_id, classification.model_dump(mode="json"), metadata
+        )
 
     classification = record["classification_result"]["classification"]
 
