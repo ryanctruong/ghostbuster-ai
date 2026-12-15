@@ -36,7 +36,8 @@ def save_match(email_address, message_id, result, metadata):
                 metadata = COALESCE(metadata, '{}'::jsonb) || %s,
                 updated_at = now()
             WHERE email_address = %s AND message_id = %s
-                AND status = 'pending' AND match_result IS NULL
+                AND status = 'classified' AND classification_result IS NOT NULL
+                AND match_result IS NULL
             RETURNING *
             """,
             (Jsonb(result), Jsonb(metadata), email_address, message_id),
@@ -47,7 +48,10 @@ def save_match(email_address, message_id, result, metadata):
                     WHERE email_address = %s AND message_id = %s""",
                 (email_address, message_id),
             ).fetchone()
-        return _require_record(record)
+        record = _require_record(record)
+        if record["match_result"] is None:
+            raise ValueError("Save the classification before the company match.")
+        return record
 
 def save_classification(email_address, message_id, result, metadata):
     """Saves classification and marks it classified"""
@@ -61,8 +65,7 @@ def save_classification(email_address, message_id, result, metadata):
                 metadata = COALESCE(metadata, '{}'::jsonb) || %s,
                 status = 'classified', updated_at = now()
             WHERE email_address = %s AND message_id = %s
-                AND status = 'pending' AND match_result IS NOT NULL
-                AND classification_result IS NULL
+                AND status = 'pending' AND classification_result IS NULL
             RETURNING *
             """,
             (Jsonb(result), Jsonb(metadata), email_address, message_id),
@@ -73,8 +76,8 @@ def save_classification(email_address, message_id, result, metadata):
                     WHERE email_address = %s AND message_id = %s""",
                 (email_address, message_id),
             ).fetchone())
-            if record["status"] == "pending" and record["match_result"] is None:
-                raise ValueError("Save the company match before the classification.")
+            if record["classification_result"] is None:
+                raise ValueError("Cannot save classification for this processing record.")
         return record
 
 def mark_sheet_updated(email_address, message_id):

@@ -45,7 +45,26 @@ def process_email(message_id):
 
     email_metadata = (record.get("metadata") or {}).get("email", email_metadata)
 
+    if record["classification_result"] is None:
+        classification = classifier.classify_email(MODEL_CLIENT, email_metadata)
+        metadata = prediction_metadata.build_metadata(
+            email_metadata,
+            stage="classification",
+            model=config.MODEL,
+            prompt=classifier.SYSTEM_INSTRUCTION,
+        )
+        record = processing.save_classification(
+            email_address, message_id, classification.model_dump(mode="json"), metadata
+        )
+
+    classification = record["classification_result"]["classification"]
+
+    if classification == "N/A":
+        print("No valid classification found.")
+        return processing.mark_completed(email_address, message_id)
+
     if record["match_result"] is None:
+        email_metadata = (record.get("metadata") or {}).get("email", email_metadata)
         rows = sheet.get_sheet_values(SHEET_SERVICE)
         companies = [
             {"row_number": row_number, "company_name": row[0].strip()}
@@ -71,25 +90,6 @@ def process_email(message_id):
 
     if match["row_number"] is None:
         print("No matching company found.")
-        return processing.mark_completed(email_address, message_id)
-
-    if record["classification_result"] is None:
-        email_metadata = (record.get("metadata") or {}).get("email", email_metadata)
-        classification = classifier.classify_email(MODEL_CLIENT, email_metadata)
-        metadata = prediction_metadata.build_metadata(
-            email_metadata,
-            stage="classification",
-            model=config.MODEL,
-            prompt=classifier.SYSTEM_INSTRUCTION,
-        )
-        record = processing.save_classification(
-            email_address, message_id, classification.model_dump(mode="json"), metadata
-        )
-
-    classification = record["classification_result"]["classification"]
-
-    if classification == "N/A":
-        print("No valid classification found.")
         return processing.mark_completed(email_address, message_id)
 
     sheet.update_dropdown(SHEET_SERVICE, match["row_number"], classification)
