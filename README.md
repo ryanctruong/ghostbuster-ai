@@ -1,6 +1,6 @@
 # Ghostbuster AI: Automated Job Application Tracking
 
-Ghostbuster AI monitors Gmail for job application updates, matches emails to companies in a Google Sheets tracker, and uses Gemini to classify their application status. Relevant emails update the tracker and are marked as read after a successful spreadsheet update. Neon Postgres stores processing progress, model results, and prediction metadata—including email inputs, company candidates, model IDs, and prompt hashes—so decisions can be reviewed and interrupted work can resume without repeating completed steps.
+Ghostbuster AI monitors Gmail for job application updates, uses Gemini to classify their application status, and matches actionable emails to companies in a Google Sheets tracker. Relevant emails update the tracker and are marked as read after a successful spreadsheet update. Neon Postgres stores processing progress, model results, and prediction metadata—including email inputs, company candidates, model IDs, and prompt hashes—so decisions can be reviewed and interrupted work can resume without repeating completed steps.
 
 Gmail notifications flow through GCP Pub/Sub to a Cloud Run service that processes new emails automatically.
 
@@ -55,14 +55,14 @@ flowchart TD
     Blocked -->|Yes| Skip[Save sender in skip and mark completed in Neon]
     Skip --> Next
     Blocked -->|No| Body[Extract email body]
-    Body --> Match[Match company using Gemini or saved result]
+    Body --> Classify[Classify email using Gemini or saved result]
+    Classify --> Relevant{Valid status update?}
+    Relevant -->|No| Complete[Save completion in Neon]
+    Relevant -->|Yes| Match[Match company using Gemini or saved result]
     Sheets[Google Sheets company list] -.-> Match
     Match --> Matched{Company matched?}
-    Matched -->|No| Complete[Save completion in Neon]
-    Matched -->|Yes| Classify[Classify email using Gemini or saved result]
-    Classify --> Relevant{Valid status update?}
-    Relevant -->|No| Complete
-    Relevant -->|Yes| Update[Update Google Sheets and save progress]
+    Matched -->|No| Complete
+    Matched -->|Yes| Update[Update Google Sheets and save progress]
     Update --> Read[Mark email as read]
     Read --> Complete
     Complete --> Next
@@ -77,4 +77,4 @@ flowchart TD
     Watch -.->|Registration notification| Topic
 ```
 
-Blocked emails keep their existing read/unread state. Emails without a company match or a relevant status remain unread. Processing results and the spreadsheet update checkpoint allow retries to resume unfinished steps.
+Blocked emails keep their existing read/unread state. Emails without a company match or a relevant status remain unread. Actionable emails without a company match retain their classification and match result in Neon, but are not added to a review sheet. Previously completed unmatched emails are not automatically reprocessed. Processing results and the spreadsheet update checkpoint allow retries to resume unfinished steps, including emails partially processed under the previous matching-first workflow.
